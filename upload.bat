@@ -1,6 +1,10 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
+if exist .git (
+  echo Repozitorij uzhe inicializirovan.
+  exit /b 1
+)
 where git >nul 2>nul
 if errorlevel 1 (
   echo Git ne ustanovlen. Skachaite: https://git-scm.com/download/win
@@ -12,7 +16,6 @@ set /p EMAIL=Vasha pochta:
 set /p URL=Ssylka na pustoj repozitorij GitHub: 
 git config user.name "%NAME%"
 git config user.email "%EMAIL%"
-if exist .git rmdir /s /q .git
 git init
 git branch -M main
 git add depviz/__init__.py depviz/errors.py depviz/config.py depviz/cli.py depviz/__main__.py main.py .gitignore

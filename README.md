@@ -1,14 +1,31 @@
 # depviz — визуализация графа зависимостей npm
 
-Только стандартная библиотека Python 3.8+. Зависимости читаются напрямую из реестра npm по HTTP.
+Требуется Python 3.8+. Метаданные читаются напрямую из реестра npm по HTTP
+средствами стандартной библиотеки Python.
+
+## Подготовка PNG-рендера
+
+Для локального рендера установите Mermaid CLI из корня проекта
+в PowerShell на Windows.
+
+```powershell
+npm.cmd install --no-save --no-package-lock --ignore-scripts @mermaid-js/mermaid-cli@11.4.2
+```
+
+Если Chrome установлен вне стандартных каталогов Windows, укажите путь
+к его исполняемому файлу в переменной `PUPPETEER_EXECUTABLE_PATH`.
+Также поддерживается глобальный `mmdc` из PATH. При отсутствии локального
+рендера используется mermaid.ink. Для получения только Mermaid-текста
+используйте `--no-image`.
 
 ## Запуск
 ```
 python main.py -p express --show-config            # этап 1: параметры
 python main.py -p express --direct                 # этап 2: прямые зависимости
-python main.py -p A -t -r examples/cycle.txt -a    # этап 3: тестовый репозиторий, циклы
-python main.py -p express --load-order             # этап 4: порядок загрузки
-python main.py -p express -a -o express.png        # этап 5: Mermaid + PNG + ASCII-дерево
+python main.py -p A -t -r examples/cycle.txt -a --no-image  # этап 3: цикл
+python main.py -p A -t -r examples/simple.txt --load-order --no-image
+python main.py -p A -t -r examples/cycle.txt --load-order --no-image
+python main.py -p cliui --package-version 7.0.4 -a -o cliui.png
 ```
 Опции: `-p` пакет, `--package-version`, `-r` URL/файл, `-t` тестовый режим, `-o` PNG, `-a` ASCII-дерево,
 `--show-config`, `--direct`, `--load-order`, `--no-image`.
@@ -18,21 +35,17 @@ python main.py -p express -a -o express.png        # этап 5: Mermaid + PNG +
 PNG строится из Mermaid-текста: локальным `mmdc` (если установлен) или сервисом mermaid.ink.
 Рядом с PNG сохраняется `.mmd`.
 
-## Git
-`sh init_repo.sh https://github.com/ЛОГИН/РЕПО.git` — 5 коммитов по этапам и push.
-
 ## Тесты
 `python -m unittest discover -s tests`
 
-## Сравнение с npm (этапы 4 и 5)
-```
-npm view express dependencies
-npm ls --all            # дерево; сравнить с -a
-npm install --dry-run   # состав устанавливаемых пакетов
-```
-Возможные расхождения: npm ставит `optionalDependencies` и `peerDependencies` (npm ≥ 7), а depviz читает
-только `dependencies`; npm хранит несколько версий одного пакета (по узлу на версию) и «поднимает» (hoist)
-общие зависимости, а depviz идентифицирует узел по имени и берёт первую разрешённую версию; npm не
-гарантирует строгий порядок загрузки (параллельная установка, порядок задаёт lock-файл), depviz даёт
-топологический порядок (зависимости раньше зависимых); разрешение диапазонов — упрощённая
-реализация semver (без пререлизов).
+## Сравнение с npm
+
+[Результаты для трёх пакетов](examples/verification.md) включают графы Mermaid,
+порядок обхода, сравнение с `npm install --dry-run` и `npm ls --all`.
+В циклическом графе выводится постпорядок DFS с пропуском обратных рёбер.
+Строгий топологический порядок для графа с циклом невозможен.
+
+Граф строится по полю `dependencies`. Для общего пакета выбирается одна
+версия по первому встреченному диапазону. Для диапазонов поддерживается
+подмножество semver; точную версию или тег можно указать явно. Если диапазон
+не поддерживается или подходящей версии нет, утилита сообщает об ошибке.

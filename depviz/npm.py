@@ -45,10 +45,10 @@ class NpmRepository:
             raise RepositoryError(f"у пакета {name!r} нет версий")
         if spec in tags:
             chosen = tags[spec]
+        elif spec in versions:
+            chosen = spec
         else:
             chosen = max_satisfying(versions.keys(), spec)
-            if chosen is None:  # нестандартный spec (git, alias, ...) — берём latest
-                chosen = tags.get("latest") or max_satisfying(versions.keys(), "*")
         if chosen not in versions:
             raise RepositoryError(f"версия {spec!r} пакета {name!r} не найдена")
         return chosen, versions[chosen]

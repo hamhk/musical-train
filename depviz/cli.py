@@ -23,6 +23,8 @@ def run(argv=None):
         for k, v in cfg.as_pairs():
             print(f"{k}: {v}")
         print()
+        if not (cfg.direct or cfg.load_order or cfg.ascii_tree):
+            return 0
 
     repo = _make_repo(cfg)
 
@@ -69,7 +71,7 @@ def run(argv=None):
 def main(argv=None):
     try:
         return run(argv)
-    except DepVizError as e:
+    except (DepVizError, OSError) as e:
         print(f"Ошибка: {e}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
