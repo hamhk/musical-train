@@ -1,30 +1,31 @@
-"""Этап 1. Конфигурация из опций командной строки + валидация."""
+"""Параметры командной строки и их проверка."""
+
 import argparse
-import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
 
 from .errors import ConfigError
 
+
 DEFAULT_REGISTRY = "https://registry.npmjs.org"
-NPM_NAME_RE = re.compile(r"^(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$")
-TEST_NAME_RE = re.compile(r"^[A-Z]+$")
+NPM_NAME = re.compile(
+    r"(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*"
+)
+TEST_NAME = re.compile(r"[A-Z]+")
 
 
 @dataclass
 class Config:
     package: str
+    package_version: Optional[str]
     repo: str
     test_mode: bool
     output: str
     ascii_tree: bool
-    package_version: Optional[str]
     show_config: bool
-    direct: bool
-    load_order: bool
-    no_image: bool
 
     def as_pairs(self):
         return [
@@ -38,83 +39,85 @@ class Config:
 
 
 class _Parser(argparse.ArgumentParser):
-    def error(self, message):  # вместо sys.exit(2) с usage — наше исключение
+    def error(self, message):
         raise ConfigError(message)
 
 
-def build_parser() -> argparse.ArgumentParser:
-    p = _Parser(
+def build_parser():
+    parser = _Parser(
         prog="depviz",
-        description="Визуализация графа зависимостей npm-пакета.",
+        description="Граф зависимостей npm-пакета.",
     )
-    p.add_argument("-p", "--package", required=True, help="имя анализируемого пакета")
-    p.add_argument("--package-version", default=None,
-                   help="версия или диапазон (по умолчанию latest)")
-    p.add_argument("-r", "--repo", default=None,
-                   help=f"URL репозитория (по умолчанию {DEFAULT_REGISTRY}) "
-                        "или путь к файлу тестового репозитория")
-    p.add_argument("-t", "--test-mode", action="store_true",
-                   help="работать с тестовым репозиторием (файл графа)")
-    p.add_argument("-o", "--output", default="graph.png",
-                   help="имя файла с изображением графа (.png)")
-    p.add_argument("-a", "--ascii-tree", action="store_true",
-                   help="вывести зависимости в виде ASCII-дерева")
-    p.add_argument("--show-config", action="store_true",
-                   help="вывести параметры в формате ключ-значение (этап 1)")
-    p.add_argument("--direct", action="store_true",
-                   help="вывести только прямые зависимости и выйти (этап 2)")
-    p.add_argument("--load-order", action="store_true",
-                   help="вывести порядок загрузки зависимостей (этап 4)")
-    p.add_argument("--no-image", action="store_true",
-                   help="не создавать PNG (сохранить только .mmd)")
-    return p
+    parser.add_argument(
+        "-p", "--package", required=True, help="анализируемый пакет"
+    )
+    parser.add_argument("--package-version", help="версия или диапазон npm")
+    parser.add_argument("-r", "--repo", help="URL реестра или тестовый файл")
+    parser.add_argument(
+        "-t", "--test-mode", action="store_true", help="тестовый репозиторий"
+    )
+    parser.add_argument(
+        "-o", "--output", default="graph.png", help="путь к PNG-файлу"
+    )
+    parser.add_argument(
+        "-a", "--ascii-tree", action="store_true", help="показать ASCII-дерево"
+    )
+    parser.add_argument(
+        "--show-config", action="store_true", help="показать параметры"
+    )
+    return parser
 
 
-def parse_config(argv=None) -> Config:
-    args = build_parser().parse_args(argv)
-
-    repo = args.repo
+def test_repo_path(package, repo, version):
+    if not TEST_NAME.fullmatch(package):
+        raise ConfigError("тестовый пакет обозначается буквами A–Z")
     if repo is None:
-        if args.test_mode:
-            raise ConfigError("в режиме --test-mode нужно указать --repo (путь к файлу)")
-        repo = DEFAULT_REGISTRY
+        raise ConfigError("для тестового режима укажите --repo")
+    if not Path(repo).is_file():
+        raise ConfigError(f"не найден файл тестового репозитория: {repo}")
+    if version is not None:
+        raise ConfigError("--package-version доступна только для npm")
+    return repo
 
-    package = args.package.strip()
-    if not package:
-        raise ConfigError("имя пакета не может быть пустым")
 
+def registry_url(package, repo):
+    if not NPM_NAME.fullmatch(package):
+        raise ConfigError(f"некорректное имя npm-пакета: {package!r}")
+    address = DEFAULT_REGISTRY if repo is None else repo
+    try:
+        parsed = urlparse(address)
+        host = parsed.hostname
+        parsed.port
+    except ValueError as error:
+        raise ConfigError(f"некорректный URL реестра: {address!r}") from error
+    if parsed.scheme not in ("http", "https") or not host:
+        raise ConfigError(f"ожидается URL http:// или https://: {address!r}")
+    if parsed.query or parsed.fragment:
+        raise ConfigError("URL реестра должен быть без запроса и фрагмента")
+    return address.rstrip("/")
+
+
+def output_path(value):
+    output = Path(value)
+    if output.suffix.lower() != ".png":
+        raise ConfigError("имя файла изображения должно оканчиваться на .png")
+    if output.is_dir() or not output.parent.is_dir():
+        raise ConfigError(f"некорректный путь к выходному файлу: {value}")
+    return value
+
+
+def parse_config(argv=None):
+    args = build_parser().parse_args(argv)
+    name = args.package.strip()
+    version = args.package_version
+    if version is not None and not version.strip():
+        raise ConfigError("--package-version не может быть пустым")
     if args.test_mode:
-        if not TEST_NAME_RE.match(package):
-            raise ConfigError(
-                f"в тестовом режиме имя пакета — заглавные латинские буквы, получено: {package!r}")
-        if not os.path.exists(repo):
-            raise ConfigError(f"файл тестового репозитория не найден: {repo}")
-        if not os.path.isfile(repo):
-            raise ConfigError(f"путь к тестовому репозиторию не является файлом: {repo}")
-        if args.package_version:
-            raise ConfigError("--package-version не используется в тестовом режиме")
+        repo = test_repo_path(name, args.repo, version)
     else:
-        if not NPM_NAME_RE.match(package):
-            raise ConfigError(f"некорректное имя npm-пакета: {package!r}")
-        u = urlparse(repo)
-        if u.scheme not in ("http", "https") or not u.netloc:
-            raise ConfigError(
-                f"некорректный URL репозитория: {repo!r} (ожидается http:// или https://). "
-                "Для файла используйте --test-mode")
-        repo = repo.rstrip("/")
-
-    out = args.output
-    if not out.lower().endswith(".png"):
-        raise ConfigError(f"файл изображения должен иметь расширение .png: {out!r}")
-    out_dir = os.path.dirname(os.path.abspath(out))
-    if not os.path.isdir(out_dir):
-        raise ConfigError(f"каталог для выходного файла не существует: {out_dir}")
-    if os.path.isdir(out):
-        raise ConfigError(f"выходной путь — каталог, а не файл: {out}")
-
+        repo = registry_url(name, args.repo)
     return Config(
-        package=package, repo=repo, test_mode=args.test_mode, output=out,
-        ascii_tree=args.ascii_tree, package_version=args.package_version,
-        show_config=args.show_config, direct=args.direct,
-        load_order=args.load_order, no_image=args.no_image,
+        package=name, package_version=version, repo=repo,
+        test_mode=args.test_mode, output=output_path(args.output),
+        ascii_tree=args.ascii_tree, show_config=args.show_config,
     )
