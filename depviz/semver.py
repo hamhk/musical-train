@@ -1,7 +1,9 @@
 """Минимальный разрешатель npm-диапазонов версий (без внешних библиотек)."""
 import re
 
-_FULL = re.compile(r"^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$")
+_FULL = re.compile(
+    r"^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$"
+)
 _PART = re.compile(
     r"^[v=]?(\d+|[xX*])?(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?"
     r"(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
@@ -19,7 +21,9 @@ def _partial(s):
     m = _PART.match(s)
     if not m:
         raise ValueError(s)
-    return tuple(int(g) if g is not None and g.isdigit() else None for g in m.groups())
+    return tuple(
+        int(g) if g is not None and g.isdigit() else None for g in m.groups()
+    )
 
 
 def _comparator(tok):
@@ -82,7 +86,7 @@ def _range_predicate(part):
 
 
 def max_satisfying(versions, spec):
-    """Наибольшая версия из versions, подходящая под spec; None, если нет/не разобрать."""
+    """Вернуть наибольшую версию по spec или None."""
     try:
         preds = [_range_predicate(p) for p in spec.split("||")]
     except ValueError:

@@ -26,6 +26,7 @@ class Config:
     output: str
     ascii_tree: bool
     show_config: bool
+    direct: bool
 
     def as_pairs(self):
         return [
@@ -64,6 +65,9 @@ def build_parser():
     )
     parser.add_argument(
         "--show-config", action="store_true", help="показать параметры"
+    )
+    parser.add_argument(
+        "--direct", action="store_true", help="показать прямые зависимости"
     )
     return parser
 
@@ -120,4 +124,5 @@ def parse_config(argv=None):
         package=name, package_version=version, repo=repo,
         test_mode=args.test_mode, output=output_path(args.output),
         ascii_tree=args.ascii_tree, show_config=args.show_config,
+        direct=args.direct,
     )

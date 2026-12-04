@@ -1,4 +1,4 @@
-"""Этап 2. Получение прямых зависимостей npm-пакета напрямую из реестра (HTTP)."""
+"""Получение прямых зависимостей пакета из реестра npm по HTTP."""
 import json
 import urllib.error
 import urllib.request
@@ -21,16 +21,23 @@ class NpmRepository:
     def _packument(self, name):
         if name not in self._packuments:
             url = f"{self.registry}/{quote(name, safe='@')}"
-            req = urllib.request.Request(url, headers={"Accept": "application/json"})
+            req = urllib.request.Request(
+                url, headers={"Accept": "application/json"}
+            )
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                    self._packuments[name] = json.loads(r.read().decode("utf-8"))
+                    payload = r.read().decode("utf-8")
+                    self._packuments[name] = json.loads(payload)
             except urllib.error.HTTPError as e:
                 if e.code == 404:
-                    raise RepositoryError(f"пакет {name!r} не найден в репозитории {self.registry}")
+                    raise RepositoryError(
+                        f"пакет {name!r} не найден в реестре {self.registry}"
+                    ) from e
                 raise RepositoryError(f"HTTP {e.code} при запросе {url}")
             except urllib.error.URLError as e:
-                raise RepositoryError(f"не удалось подключиться к {url}: {e.reason}")
+                raise RepositoryError(
+                    f"не удалось подключиться к {url}: {e.reason}"
+                ) from e
             except (json.JSONDecodeError, UnicodeDecodeError):
                 raise RepositoryError(f"репозиторий вернул не JSON: {url}")
             except TimeoutError:
@@ -45,12 +52,14 @@ class NpmRepository:
             raise RepositoryError(f"у пакета {name!r} нет версий")
         if spec in tags:
             chosen = tags[spec]
+        elif spec in versions:
+            chosen = spec
         else:
             chosen = max_satisfying(versions.keys(), spec)
-            if chosen is None:  # нестандартный spec (git, alias, ...) — берём latest
-                chosen = tags.get("latest") or max_satisfying(versions.keys(), "*")
         if chosen not in versions:
-            raise RepositoryError(f"версия {spec!r} пакета {name!r} не найдена")
+            raise RepositoryError(
+                f"версия {spec!r} пакета {name!r} не найдена"
+            )
         return chosen, versions[chosen]
 
     def direct_dependencies(self, name):
