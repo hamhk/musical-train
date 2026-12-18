@@ -18,6 +18,9 @@
 
 ## Запуск в PowerShell
 
+Код программы находится в [src/depviz](src/depviz), тесты в [tests](tests).
+Выполните команды из корня репозитория в ветке `stage-1-config`.
+
 ```powershell
 .\run.bat -p express -o result.png -a
 .\run.bat -p A -t -r examples/sample.txt

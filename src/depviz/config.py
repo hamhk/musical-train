@@ -38,13 +38,15 @@ class Config:
         ]
 
 
-class _Parser(argparse.ArgumentParser):
+class ConfigParser(argparse.ArgumentParser):
+    """Передаёт ошибки аргументов в общий обработчик командной строки."""
+
     def error(self, message):
         raise ConfigError(message)
 
 
 def build_parser():
-    parser = _Parser(
+    parser = ConfigParser(
         prog="depviz",
         description="Граф зависимостей npm-пакета.",
     )
