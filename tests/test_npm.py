@@ -1,4 +1,5 @@
 from contextlib import redirect_stdout
+from http import HTTPStatus
 from io import BytesIO, StringIO
 import json
 import unittest
@@ -42,7 +43,9 @@ class NpmTests(unittest.TestCase):
                 repo.direct_dependencies("demo")
 
     def test_missing_package(self):
-        error = HTTPError(REGISTRY, 404, "Not Found", None, None)
+        error = HTTPError(
+            REGISTRY, HTTPStatus.NOT_FOUND, "Not Found", None, None
+        )
         with patch("urllib.request.urlopen", side_effect=error):
             repo = NpmRepository(REGISTRY, "missing")
             with self.assertRaisesRegex(RepositoryError, "missing"):

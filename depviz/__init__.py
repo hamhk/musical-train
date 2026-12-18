@@ -1,2 +1,5 @@
-"""depviz — инструмент визуализации графа зависимостей npm-пакетов."""
-__version__ = "1.0.0"
+"""Позволяет запускать python -m depviz из корня без установки пакета."""
+
+from src.depviz import __path__, __version__
+
+__all__ = ["__path__", "__version__"]

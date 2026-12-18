@@ -12,6 +12,9 @@
 
 ## Запуск в PowerShell
 
+Код программы находится в [src/depviz](src/depviz), тесты в [tests](tests).
+Выполните команды из корня репозитория в ветке `stage-2-direct`.
+
 ```powershell
 .\run.bat -p is-odd --package-version 3.0.1 --direct
 .\run.bat -p is-odd --package-version 999.0.0 --direct

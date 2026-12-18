@@ -2,6 +2,7 @@
 import json
 import urllib.error
 import urllib.request
+from http import HTTPStatus
 from urllib.parse import quote
 
 from .errors import RepositoryError
@@ -29,7 +30,7 @@ class NpmRepository:
                     payload = r.read().decode("utf-8")
                     self._packuments[name] = json.loads(payload)
             except urllib.error.HTTPError as e:
-                if e.code == 404:
+                if e.code == HTTPStatus.NOT_FOUND:
                     raise RepositoryError(
                         f"пакет {name!r} не найден в реестре {self.registry}"
                     ) from e

@@ -26,53 +26,57 @@ def _partial(s):
     )
 
 
-def _comparator(tok):
-    if tok in ("", "*", "x", "X", "latest"):
-        return lambda v: True
-    m = re.match(r"^(\^|~|>=|<=|>|<|=)?(.*)$", tok)
-    op, rest = m.group(1), m.group(2)
-    M, mi, pa = _partial(rest)
-    if M is None:
-        return lambda v: True
-    lo = (M, mi or 0, pa or 0)
+def _caret_limit(major, minor, patch):
+    """Верхняя граница ^1.2.3 равна 2.0.0, а для ^0.2.3 она равна 0.3.0."""
+    if major or minor is None:
+        return major + 1, 0, 0
+    if minor or patch is None:
+        return 0, minor + 1, 0
+    return 0, 0, patch + 1
+
+
+def _upper_bound(op, major, minor, patch):
+    """Вернуть исключённую границу диапазона или None для точной версии."""
     if op == "^":
-        if M > 0:
-            hi = (M + 1, 0, 0)
-        elif mi is None:
-            hi = (1, 0, 0)
-        elif mi > 0:
-            hi = (0, mi + 1, 0)
-        elif pa is None:
-            hi = (0, 1, 0)
-        else:
-            hi = (0, 0, pa + 1)
-        return lambda v: lo <= v < hi
-    if op == "~":
-        hi = (M + 1, 0, 0) if mi is None else (M, mi + 1, 0)
-        return lambda v: lo <= v < hi
-    if op in (None, "="):
-        if mi is None:
-            hi = (M + 1, 0, 0)
-        elif pa is None:
-            hi = (M, mi + 1, 0)
-        else:
-            return lambda v: v == lo
-        return lambda v: lo <= v < hi
+        return _caret_limit(major, minor, patch)
+    if minor is None:
+        return major + 1, 0, 0
+    if op == "~" or patch is None:
+        return major, minor + 1, 0
+    return None
+
+
+def _comparison(op, lo, hi):
+    """Для неполных версий >1.2 означает >=1.3.0, а <=1.2 означает <1.3.0."""
     if op == ">=":
         return lambda v: v >= lo
+    if op == "<":
+        return lambda v: v < lo
     if op == ">":
-        if mi is None:
-            return lambda v: v >= (M + 1, 0, 0)
-        if pa is None:
-            return lambda v: v >= (M, mi + 1, 0)
+        if hi is not None:
+            return lambda v: v >= hi
         return lambda v: v > lo
     if op == "<=":
-        if mi is None:
-            return lambda v: v < (M + 1, 0, 0)
-        if pa is None:
-            return lambda v: v < (M, mi + 1, 0)
+        if hi is not None:
+            return lambda v: v < hi
         return lambda v: v <= lo
-    return lambda v: v < lo  # "<"
+    if hi is None:
+        return lambda v: v == lo
+    return lambda v: lo <= v < hi
+
+
+def _comparator(token):
+    """Разобрать одно условие npm и вернуть функцию проверки версии."""
+    if token in ("", "*", "x", "X", "latest"):
+        return lambda v: True
+    match = re.match(r"^(\^|~|>=|<=|>|<|=)?(.*)$", token)
+    op, rest = match.groups()
+    major, minor, patch = _partial(rest)
+    if major is None:
+        return lambda v: True
+    lo = (major, minor or 0, patch or 0)
+    hi = _upper_bound(op, major, minor, patch)
+    return _comparison(op, lo, hi)
 
 
 def _range_predicate(part):
