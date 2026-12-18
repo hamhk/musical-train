@@ -2,6 +2,7 @@
 
 Требуется Python 3.8+. Метаданные читаются напрямую из реестра npm по HTTP
 средствами стандартной библиотеки Python.
+Исходники находятся в [src/depviz](src/depviz), тесты в [tests](tests).
 
 ## Как показать этапы 1 и 2
 
@@ -20,6 +21,7 @@ cd musical-train
 
 ```powershell
 git switch stage-1-config
+git merge --ff-only origin/stage-1-config
 .\run.bat -p express -o result.png -a
 .\run.bat -p A -t -r examples/sample.txt
 .\run.bat -p express -o result.jpg
@@ -35,6 +37,7 @@ python -m unittest discover -s tests -v
 
 ```powershell
 git switch stage-2-direct
+git merge --ff-only origin/stage-2-direct
 .\run.bat -p is-odd --package-version 3.0.1 --direct
 .\run.bat -p is-odd --package-version 999.0.0 --direct
 python -m unittest discover -s tests -v
@@ -43,7 +46,7 @@ git switch main
 
 Для двух запусков утилиты нужен интернет. Первый выводит прямую
 зависимость `is-number`. Во втором ожидается сообщение об отсутствии
-версии. Должны пройти 9 тестов. Последняя команда возвращает в `main`.
+версии. Должны пройти 15 тестов. Последняя команда возвращает в `main`.
 [README этапа 2](https://github.com/hamhk/musical-train/blob/stage-2-direct/README.md)
 
 ## Подготовка PNG-рендера

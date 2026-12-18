@@ -18,15 +18,15 @@ git config user.name "%NAME%"
 git config user.email "%EMAIL%"
 git init
 git branch -M main
-git add depviz/__init__.py depviz/errors.py depviz/config.py depviz/cli.py depviz/__main__.py main.py .gitignore
+git add depviz/__init__.py src/depviz/__init__.py run.bat src/depviz/errors.py src/depviz/config.py src/depviz/cli.py src/depviz/__main__.py main.py .gitignore tests/test_config.py examples/sample.txt
 git commit -m "feat: stage 1 - CLI prototype with configuration and error handling"
-git add depviz/npm.py depviz/semver.py
+git add src/depviz/npm.py src/depviz/semver.py tests/test_npm.py tests/test_semver.py
 git commit -m "feat: stage 2 - collect direct npm dependencies from registry"
-git add depviz/graph.py depviz/testrepo.py examples tests
+git add src/depviz/graph.py src/depviz/testrepo.py examples tests
 git commit -m "feat: stage 3 - recursive DFS dependency graph, cycles, test repository mode"
-git add depviz/loadorder.py
+git add src/depviz/loadorder.py
 git commit -m "feat: stage 4 - dependency load order"
-git add depviz/mermaid.py depviz/render.py depviz/asciitree.py README.md init_repo.sh upload.bat
+git add src/depviz/mermaid.py src/depviz/render.py src/depviz/asciitree.py README.md init_repo.sh upload.bat
 git commit -m "feat: stage 5 - Mermaid, PNG and ASCII tree visualization"
 git remote add origin %URL%
 git push -u origin main

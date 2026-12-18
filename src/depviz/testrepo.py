@@ -12,7 +12,9 @@ _NAME = re.compile(r"^[A-Z]+$")
 
 
 class TestRepository:
-    __test__ = False  # чтобы pytest не принимал класс за тест
+    """Источник зависимостей из локального файла графа."""
+
+    __test__ = False
 
     def __init__(self, path):
         self.graph = {}
@@ -28,20 +30,26 @@ class TestRepository:
             if not line:
                 continue
             if ":" not in line:
-                raise RepositoryError(f"{path}:{n}: ожидается формат 'A: B C', получено {line!r}")
+                raise RepositoryError(
+                    f"{path}:{n}: ожидается формат 'A: B C', получено {line!r}"
+                )
             name, deps = line.split(":", 1)
             name = name.strip()
             deps = deps.split()
             for x in [name] + deps:
                 if not _NAME.match(x):
                     raise RepositoryError(
-                        f"{path}:{n}: имя {x!r} — должно состоять из заглавных латинских букв")
+                        f"{path}:{n}: имя {x!r} должно состоять "
+                        "из заглавных латинских букв"
+                    )
             if name in self.graph:
-                raise RepositoryError(f"{path}:{n}: пакет {name} описан повторно")
+                raise RepositoryError(
+                    f"{path}:{n}: пакет {name} описан повторно"
+                )
             self.graph[name] = list(dict.fromkeys(deps))
 
     def direct_dependencies(self, name):
-        # упомянутый, но не описанный пакет считаем листом; корень проверяется в cli
+        """Упомянутый пакет без собственного описания считается листом."""
         return list(self.graph.get(name, []))
 
     def has(self, name):

@@ -44,7 +44,10 @@ class Tests(unittest.TestCase):
                              "2.0.0-beta.1")
 
     def test_semver(self):
-        v = ["1.0.0", "1.2.3", "1.9.0", "2.0.0", "2.1.0-beta.1", "0.2.5", "0.3.0"]
+        v = [
+            "1.0.0", "1.2.3", "1.9.0", "2.0.0", "2.1.0-beta.1",
+            "0.2.5", "0.3.0",
+        ]
         self.assertEqual(max_satisfying(v, "^1.0.0"), "1.9.0")
         self.assertEqual(max_satisfying(v, "~1.2.0"), "1.2.3")
         self.assertEqual(max_satisfying(v, "^0.2.0"), "0.2.5")
@@ -76,20 +79,23 @@ class Tests(unittest.TestCase):
         self.assertIn("(уже показан выше)", t)
 
     def test_config_errors(self):
-        for argv in (["-p", "A", "-t"], ["-p", "a", "-t", "-r", f"{EX}/simple.txt"],
-                     ["-p", "A", "-t", "-r", "nope.txt"], ["-p", "Bad Name"],
-                     ["-p", "express", "-r", "ftp://x"], ["-p", "express", "-o", "x.jpg"],
-                     ["-p", "express", "-o", "/no/such/dir/x.png"], []):
+        for argv in (
+            ["-p", "A", "-t"], ["-p", "a", "-t", "-r", f"{EX}/simple.txt"],
+            ["-p", "A", "-t", "-r", "nope.txt"], ["-p", "Bad Name"],
+            ["-p", "express", "-r", "ftp://x"],
+            ["-p", "express", "-o", "x.jpg"],
+            ["-p", "express", "-o", "/no/such/dir/x.png"], [],
+        ):
             with self.assertRaises(ConfigError, msg=argv):
                 parse_config(argv)
 
     def test_bad_repo_file(self):
         import tempfile
-        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+        with tempfile.NamedTemporaryFile("w", delete=False) as f:
+            self.addCleanup(os.unlink, f.name)
             f.write("A B C\n")
         with self.assertRaises(RepositoryError):
             TestRepository(f.name)
-        os.unlink(f.name)
 
 
 if __name__ == "__main__":

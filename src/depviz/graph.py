@@ -2,14 +2,21 @@
 import sys
 
 _VISITING = 1
+_VISITED = 2
 
 
 class DependencyGraph:
+    """Граф хранит зависимости в порядке обхода.
+
+    В cycles перечислены замкнутые пути, например A, B, C, A.
+    В back_edges входят рёбра, замыкающие такие пути.
+    """
+
     def __init__(self, root):
         self.root = root
-        self.edges = {}          # имя -> список зависимостей (в порядке обнаружения)
-        self.cycles = []         # найденные циклы: списки вида [A, B, C, A]
-        self.back_edges = set()  # рёбра, замыкающие цикл
+        self.edges = {}
+        self.cycles = []
+        self.back_edges = set()
         self.labels = {}
 
 
@@ -28,13 +35,13 @@ def build_graph(root, repo):
         g.labels[node] = repo.label(node)
         for dep in deps:
             st = state.get(dep)
-            if st == _VISITING:  # обратное ребро -> цикл
+            if st == _VISITING:
                 g.back_edges.add((node, dep))
                 g.cycles.append(stack[stack.index(dep):] + [dep])
             elif st is None:
                 dfs(dep)
         stack.pop()
-        state[node] = 2  # завершён
+        state[node] = _VISITED
 
     dfs(root)
     for deps in list(g.edges.values()):

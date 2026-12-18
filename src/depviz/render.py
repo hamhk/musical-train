@@ -15,7 +15,7 @@ PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
 
 def _mmdc_command():
-    local = Path(__file__).resolve().parent.parent / "node_modules"
+    local = Path(__file__).resolve().parents[2] / "node_modules"
     cli = local / "@mermaid-js" / "mermaid-cli" / "src" / "cli.js"
     node = shutil.which("node")
     if node and cli.is_file():
@@ -57,7 +57,9 @@ def _via_mmdc(text, path):
                 errors="replace", timeout=60,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
-            raise DepVizError(f"не удалось запустить Mermaid CLI: {error}") from error
+            raise DepVizError(
+                f"не удалось запустить Mermaid CLI: {error}"
+            ) from error
         png = work / "graph.png"
         if result.returncode or not png.is_file():
             detail = result.stderr.strip() or result.stdout.strip()
@@ -75,10 +77,12 @@ def _via_mermaid_ink(text, path, timeout=30):
     except (urllib.error.URLError, TimeoutError) as e:
         raise DepVizError(
             f"не удалось получить PNG от mermaid.ink: {e}. "
-            "Для локального рендера установите Mermaid CLI по инструкции README."
+            "Для локального рендера установите Mermaid CLI по README."
         ) from e
     if not data.startswith(PNG_SIG):
-        raise DepVizError("mermaid.ink вернул не PNG (возможно, граф слишком большой)")
+        raise DepVizError(
+            "mermaid.ink вернул не PNG (возможно, граф слишком большой)"
+        )
     with open(path, "wb") as f:
         f.write(data)
 
